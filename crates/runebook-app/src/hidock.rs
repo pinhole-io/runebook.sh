@@ -70,12 +70,7 @@ impl Gate {
     }
 
     /// Run one import. A second caller gets [`Sync::Busy`] until this returns.
-    pub(crate) fn run(
-        &self,
-        root: PathBuf,
-        model: String,
-        access: Option<ModelAccess>,
-    ) -> Sync {
+    pub(crate) fn run(&self, root: PathBuf, model: String, access: Option<ModelAccess>) -> Sync {
         let Some(mut session) = self.take() else {
             return Sync::Busy;
         };
