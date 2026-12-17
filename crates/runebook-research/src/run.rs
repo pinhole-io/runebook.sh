@@ -145,6 +145,7 @@ impl Investigation {
                     *plan.lock().unwrap_or_else(|err| err.into_inner()) = text.to_string();
                 }
             },
+            |_| {},
         )
         .await;
         match end {
