@@ -1055,8 +1055,8 @@ fn pump_pcm(mut input: impl Read, queue: &Mutex<VecDeque<i16>>, stop: &AtomicBoo
             continue;
         }
         let mut samples = Vec::with_capacity(pairs);
-        for pair in pending[..pairs * 2].chunks_exact(2) {
-            samples.push(i16::from_le_bytes([pair[0], pair[1]]));
+        for pair in pending[..pairs * 2].as_chunks::<2>().0 {
+            samples.push(i16::from_le_bytes(*pair));
         }
         pending.drain(..pairs * 2);
         while !stop.load(Ordering::Relaxed) && queued(queue) >= MAX_QUEUED {

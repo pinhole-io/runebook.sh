@@ -6,7 +6,7 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
-use charlotte::{ResearchNode, ask_clarifying_questions, run_research_graph};
+use charlotte::{ResearchGraphWatch, ResearchNode, ask_clarifying_questions, run_research_graph};
 use runebook::{NoteId, NoteKind, Vault, encode_note};
 use superglue::cancel::CancellationToken;
 use superglue::chat::ChatOptions;
@@ -133,19 +133,21 @@ impl Investigation {
             cancel.clone(),
             options,
             tool_rounds,
-            {
-                let phase = Arc::clone(&self.phase);
-                move |node| {
-                    *phase.lock().unwrap_or_else(|err| err.into_inner()) = node;
-                }
+            ResearchGraphWatch {
+                on_node: {
+                    let phase = Arc::clone(&self.phase);
+                    move |node| {
+                        *phase.lock().unwrap_or_else(|err| err.into_inner()) = node;
+                    }
+                },
+                on_plan: {
+                    let plan = Arc::clone(&self.plan);
+                    move |text| {
+                        *plan.lock().unwrap_or_else(|err| err.into_inner()) = text.to_string();
+                    }
+                },
+                on_event: |_| {},
             },
-            {
-                let plan = Arc::clone(&self.plan);
-                move |text| {
-                    *plan.lock().unwrap_or_else(|err| err.into_inner()) = text.to_string();
-                }
-            },
-            |_| {},
         )
         .await;
         match end {

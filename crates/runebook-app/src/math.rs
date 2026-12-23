@@ -151,10 +151,7 @@ fn looks_like_math(latex: &str) -> bool {
         return false;
     }
     let special = latex.contains(['\\', '^', '_', '{', '}']);
-    if latex.contains(char::is_whitespace) && !special {
-        return false;
-    }
-    true
+    !(latex.contains(char::is_whitespace) && !special)
 }
 
 fn picture(formula: &Formula, color: Hsla, font_px: f32) -> Option<Picture> {

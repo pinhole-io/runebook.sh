@@ -6,9 +6,9 @@
 
 use crate::CaptureError;
 
-use std::io::Write;
-use std::os::fd::{AsFd, AsRawFd, BorrowedFd, FromRawFd, OwnedFd};
-use std::os::raw::{c_char, c_int, c_void};
+use std::fs::File;
+use std::io::{Read, Seek, SeekFrom, Write};
+use std::os::fd::{AsFd, BorrowedFd};
 use std::process::{Child, Command, Stdio};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -25,7 +25,6 @@ use super::{ScreenTarget, finish, focused_output_name};
 
 const FRAME_WAIT: Duration = Duration::from_millis(33);
 const MAX_EDGE: i32 = 8192;
-const MAP_FAILED: *mut c_void = !0usize as *mut c_void;
 
 pub(super) struct Grab {
     stop: Arc<AtomicBool>,
@@ -166,7 +165,7 @@ fn record(
             .is_none_or(|current| current.len != info.len)
         {
             let created = Mapping::new(info.len)?;
-            let next_pool = shm.create_pool(created.fd.as_fd(), info.len as i32, &qh, ());
+            let next_pool = shm.create_pool(created.file.as_fd(), info.len as i32, &qh, ());
             if let Some(old) = pool.take() {
                 old.destroy();
             }
@@ -208,14 +207,15 @@ fn record(
             }
             stdin = Some(pipe);
         }
-        let Some(bytes) = mapping.as_ref().map(Mapping::bytes) else {
+        let Some(mapping) = mapping.as_mut() else {
             return Err(CaptureError::Frame);
         };
+        let bytes = mapping.bytes()?;
         let Some(pipe) = stdin.as_mut() else {
             return Err(CaptureError::FfmpegFrames);
         };
         let invert = state.frame.y_invert;
-        write_frame(pipe, bytes, info, invert)?;
+        write_frame(pipe, &bytes, info, invert)?;
         if !started_sent {
             let _ = ready.send(Ok(()));
             started_sent = true;
@@ -330,21 +330,20 @@ fn wayland_blocked(err: &wayland_client::backend::WaylandError) -> bool {
 }
 
 fn wait_readable(fd: BorrowedFd<'_>, timeout: Duration) -> Result<bool, CaptureError> {
-    let mut fds = [PollFd {
-        fd: fd.as_raw_fd(),
-        events: 1,
-        revents: 0,
-    }];
-    let millis = i32::try_from(timeout.as_millis()).unwrap_or(100);
+    let mut fds = [rustix::event::PollFd::new(
+        &fd,
+        rustix::event::PollFlags::IN,
+    )];
+    let timespec = rustix::event::Timespec {
+        tv_sec: timeout.as_secs() as i64,
+        tv_nsec: timeout.subsec_nanos() as _,
+    };
     loop {
-        let ready = unsafe { poll(fds.as_mut_ptr(), 1, millis) };
-        if ready >= 0 {
-            return Ok(ready > 0);
+        match rustix::event::poll(&mut fds, Some(&timespec)) {
+            Ok(ready) => return Ok(ready > 0),
+            Err(error) if error.kind() == std::io::ErrorKind::Interrupted => continue,
+            Err(_) => return Err(CaptureError::WaylandAnswer),
         }
-        if std::io::Error::last_os_error().kind() == std::io::ErrorKind::Interrupted {
-            continue;
-        }
-        return Err(CaptureError::WaylandAnswer);
     }
 }
 
@@ -427,90 +426,30 @@ fn write_frame(
 }
 
 struct Mapping {
-    ptr: *mut u8,
+    file: File,
     len: usize,
-    fd: OwnedFd,
 }
 
 impl Mapping {
     fn new(len: usize) -> Result<Self, CaptureError> {
-        let fd = create_memfd(len)?;
-        let ptr = unsafe { mmap_fd(fd.as_fd(), len)? };
-        Ok(Self { ptr, len, fd })
+        let fd = rustix::fs::memfd_create("runebook-frame", rustix::fs::MemfdFlags::CLOEXEC)
+            .map_err(|_| CaptureError::Frame)?;
+        let file = File::from(fd);
+        let len_u64 = u64::try_from(len).map_err(|_| CaptureError::Frame)?;
+        file.set_len(len_u64).map_err(|_| CaptureError::Frame)?;
+        Ok(Self { file, len })
     }
 
-    fn bytes(&self) -> &[u8] {
-        unsafe { std::slice::from_raw_parts(self.ptr, self.len) }
+    fn bytes(&mut self) -> Result<Vec<u8>, CaptureError> {
+        self.file
+            .seek(SeekFrom::Start(0))
+            .map_err(|_| CaptureError::Frame)?;
+        let mut bytes = vec![0; self.len];
+        self.file
+            .read_exact(&mut bytes)
+            .map_err(|_| CaptureError::Frame)?;
+        Ok(bytes)
     }
-}
-
-impl Drop for Mapping {
-    fn drop(&mut self) {
-        unsafe {
-            munmap(self.ptr.cast(), self.len);
-        }
-    }
-}
-
-fn create_memfd(len: usize) -> Result<OwnedFd, CaptureError> {
-    let name = c"runebook-frame".as_ptr();
-    let fd = unsafe { memfd_create(name, 1) };
-    if fd < 0 {
-        return Err(CaptureError::Frame);
-    }
-    let len = i64::try_from(len).map_err(|_| CaptureError::Frame)?;
-    let truncated = unsafe { ftruncate(fd, len) };
-    if truncated != 0 {
-        unsafe { close(fd) };
-        return Err(CaptureError::Frame);
-    }
-    Ok(unsafe { OwnedFd::from_raw_fd(fd) })
-}
-
-/// Map `fd` for reading and writing.
-///
-/// # Safety
-///
-/// `fd` must be a live memfd of at least `len` bytes. The returned pointer
-/// is owned by the caller and freed with `munmap`.
-unsafe fn mmap_fd(fd: impl AsFd, len: usize) -> Result<*mut u8, CaptureError> {
-    let ptr = unsafe {
-        mmap(
-            std::ptr::null_mut(),
-            len,
-            1 | 2,
-            1,
-            fd.as_fd().as_raw_fd(),
-            0,
-        )
-    };
-    if ptr == MAP_FAILED || ptr.is_null() {
-        return Err(CaptureError::Frame);
-    }
-    Ok(ptr.cast())
-}
-
-unsafe extern "C" {
-    fn memfd_create(name: *const c_char, flags: u32) -> c_int;
-    fn ftruncate(fd: c_int, length: i64) -> c_int;
-    fn mmap(
-        addr: *mut c_void,
-        len: usize,
-        prot: c_int,
-        flags: c_int,
-        fd: c_int,
-        offset: i64,
-    ) -> *mut c_void;
-    fn munmap(addr: *mut c_void, len: usize) -> c_int;
-    fn close(fd: c_int) -> c_int;
-    fn poll(fds: *mut PollFd, nfds: u64, timeout: c_int) -> c_int;
-}
-
-#[repr(C)]
-struct PollFd {
-    fd: c_int,
-    events: i16,
-    revents: i16,
 }
 
 fn accepted_format(format: wl_shm::Format) -> bool {
