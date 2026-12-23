@@ -11,3 +11,6 @@ description = "Preview text for a Runebook note: HTML rewrite, rows, emoji, and 
 [dependencies]
 emojis = "0.9"
 runebook = { path = "../runebook" }
+
+[lints]
+workspace = true

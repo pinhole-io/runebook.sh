@@ -13,3 +13,6 @@ async-trait = "0.1"
 runebook = { path = "../runebook" }
 serde_json = "1"
 superglue.workspace = true
+
+[lints]
+workspace = true

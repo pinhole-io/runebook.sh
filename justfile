@@ -5,7 +5,7 @@ default:
 
 # Test the vault and the window helpers
 test *args:
-	cargo test {{args}}
+	cargo test --locked {{args}}
 
 # Open the desktop window
 app *args:

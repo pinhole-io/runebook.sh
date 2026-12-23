@@ -1,5 +1,5 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = [
     "crates/runebook",
     "crates/runebook-agent",
@@ -20,9 +20,27 @@ publish = false
 
 [workspace.dependencies]
 serde = { version = "1", features = ["derive"] }
-superglue = { git = "https://github.com/pinhole-io/superglue", branch = "main", default-features = false }
+superglue = { git = "https://github.com/pinhole-io/superglue", rev = "d8da19a0464b740ca95ad588197a6ae6a4ffae20", default-features = false }
 thiserror = "2"
 toml = "0.9"
 
 [patch."https://github.com/pinhole-io/superglue"]
 superglue = { path = "../superglue" }
+
+[profile.dev]
+debug = "limited"
+split-debuginfo = "unpacked"
+
+[profile.dev.package."*"]
+opt-level = 1
+
+[profile.release]
+lto = "thin"
+codegen-units = 1
+debug = "line-tables-only"
+strip = "symbols"
+overflow-checks = true
+
+[workspace.lints.clippy]
+expect_used = "warn"
+unwrap_used = "warn"

@@ -11,3 +11,6 @@ description = "Import HiDock recordings as Runebook speech notes"
 [dependencies]
 highdock-rs = { path = "../../../highdock-rs" }
 runebook = { path = "../runebook" }
+
+[lints]
+workspace = true

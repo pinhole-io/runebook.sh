@@ -30,3 +30,6 @@ runebook-research = { path = "../runebook-research" }
 serde_json = "1"
 superglue.workspace = true
 tokio = { version = "1", features = ["net", "rt-multi-thread", "sync", "time"] }
+
+[lints]
+workspace = true

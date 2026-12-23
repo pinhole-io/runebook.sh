@@ -2,7 +2,7 @@
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Rust edition 2024](https://img.shields.io/badge/rust-edition%202024-orange.svg)](Cargo.toml)
-[![Rust 1.96+](https://img.shields.io/badge/rust-1.96%2B-orange.svg)](Cargo.toml)
+[![Rust 1.100.1](https://img.shields.io/badge/rust-1.100.1-orange.svg)](Cargo.toml)
 
 **Markdown notes in a folder.** The window uses [GPUI Kit](https://gpui-kit.com). Notes stay on disk. Voice, screen recordings, research, and an Archivist sit beside the file tree.
 
@@ -40,7 +40,7 @@ Release `1.0.0`. Every crate uses `[workspace.package].version` in [Cargo.toml](
 
 ## Requirements
 
-- Rust 1.96 or newer. GPUI Kit calls `std::hint::cold_path`. Rust 1.94 rejects that call.
+- Rust 1.100.1. `rust-toolchain.toml` pins the channel.
 - [just](https://github.com/casey/just), or use the `cargo` commands below.
 - Sibling checkouts of [charlotte](https://github.com/pinhole-io/charlotte), [jig](https://github.com/pinhole-io/jig), [notepad](https://github.com/pinhole-io/notepad), and [highdock-rs](https://github.com/pinhole-io/highdock-rs). The path dependencies resolve next to this repository. Cargo fetches [superglue](https://github.com/pinhole-io/superglue) from git.
 - `ffmpeg` for playback and screen recording.
@@ -229,7 +229,7 @@ The file tree, the note, and the Archivist column sit side by side. The two side
 | Voice does not transcribe | Export `GROQ_API_KEY`, or set the Groq key in Settings. |
 | Research cannot reach a model | Set a provider key in Settings, or export `OPENAI_API_KEY`. |
 | Research search returns no rows | Start SearXNG at `http://127.0.0.1:18088`, or set `CHARLOTTE_SEARXNG_URL`. |
-| Rust rejects `std::hint::cold_path` | Install Rust 1.96 or newer. |
+| Rust rejects `std::hint::cold_path` | Install Rust 1.100.1. |
 
 ## Development
 
