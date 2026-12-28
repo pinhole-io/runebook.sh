@@ -1,18 +1,13 @@
-//! Microphone transcription and screen recording.
+//! Screen recording.
 //!
-//! The caller passes the output path, the Groq key, and the speech model.
+//! The caller passes the output path and the screen target.
 //! A failure is a [`CaptureError`]. This crate does not choose window text.
 
 mod error;
 mod screen;
-mod voice;
 
 pub use error::CaptureError;
 pub use screen::{RecordSource, ScreenCapture, ScreenTarget, list_record_sources};
-pub use voice::{
-    SpeechRequest, VoiceCapture, VoiceClip, VoiceOutcome, end_voice, list_input_devices,
-    transcribe_clip, voice_to_text,
-};
 
 use std::time::{SystemTime, UNIX_EPOCH};
 

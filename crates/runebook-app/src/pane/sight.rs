@@ -338,20 +338,20 @@ fn take_audio(voice: SightVoice) -> HeldAudio {
         SightVoice::Failed => HeldAudio::Skipped(SkippedVoice::Failed),
         SightVoice::Live(capture) => match end_voice(capture) {
             Ok(clip) => HeldAudio::Clip(clip),
-            Err(capture::CaptureError::MicEmpty) => HeldAudio::Empty,
-            Err(err) => HeldAudio::Failed(capture::notice(&err)),
+            Err(capture::VoiceError::MicEmpty) => HeldAudio::Empty,
+            Err(err) => HeldAudio::Failed(capture::voice_notice(&err)),
         },
     }
 }
 
-fn speech_from(outcome: Result<VoiceOutcome, capture::CaptureError>) -> SpeechEnd {
+fn speech_from(outcome: Result<VoiceOutcome, capture::VoiceError>) -> SpeechEnd {
     match outcome {
         Ok(outcome) if outcome.text.trim().is_empty() => SpeechEnd::Empty,
         Ok(outcome) => SpeechEnd::Text {
             text: outcome.text,
             truncated: outcome.truncated,
         },
-        Err(err) => SpeechEnd::Failed(capture::notice(&err)),
+        Err(err) => SpeechEnd::Failed(capture::voice_notice(&err)),
     }
 }
 

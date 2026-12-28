@@ -71,7 +71,7 @@ impl EditorPane {
                 self.capture = Capture::Voice(capture);
                 self.notice = None;
             }
-            Err(err) => self.notice = Some(crate::capture::notice(&err)),
+            Err(err) => self.notice = Some(crate::capture::voice_notice(&err)),
         }
     }
 
@@ -198,7 +198,7 @@ impl EditorPane {
     pub(super) fn finish_voice(
         &mut self,
         note_id: Option<NoteId>,
-        outcome: Result<crate::capture::VoiceOutcome, crate::capture::CaptureError>,
+        outcome: Result<crate::capture::VoiceOutcome, crate::capture::VoiceError>,
         window: &mut Window,
         cx: &mut Context<Root>,
     ) -> bool {
@@ -211,7 +211,7 @@ impl EditorPane {
             }
             Ok(outcome) => outcome,
             Err(err) => {
-                self.notice = Some(self.redact_notice(&crate::capture::notice(&err)));
+                self.notice = Some(self.redact_notice(&crate::capture::voice_notice(&err)));
                 return false;
             }
         };

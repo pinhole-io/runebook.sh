@@ -1,9 +1,12 @@
-//! Map capture failures to window text.
+//! Map capture and voice failures to window text.
 
 pub(crate) use runebook_capture::{
-    CaptureError, ScreenCapture, ScreenTarget, SpeechRequest, VoiceCapture, VoiceClip,
-    VoiceOutcome, append_block, end_voice, list_input_devices, list_record_sources, markdown_link,
-    transcribe_clip, utc_stamp_now, voice_to_text,
+    CaptureError, ScreenCapture, ScreenTarget, append_block, list_record_sources, markdown_link,
+    utc_stamp_now,
+};
+pub(crate) use skald::{
+    SpeechRequest, VoiceCapture, VoiceClip, VoiceError, VoiceOutcome, end_voice,
+    list_input_devices, transcribe_clip, voice_to_text,
 };
 
 use crate::locale;
@@ -13,28 +16,32 @@ pub(crate) fn window_list_error() -> &'static str {
     locale::text("capture.window_list")
 }
 
-/// Window sentence for one capture failure.
+/// Window sentence for one voice failure.
+pub(crate) fn voice_notice(err: &VoiceError) -> String {
+    match err {
+        VoiceError::MicStart => locale::text("mic.start").to_string(),
+        VoiceError::MicThread => locale::text("mic.thread").to_string(),
+        VoiceError::MicEmpty => locale::text("mic.empty").to_string(),
+        VoiceError::GroqKey => locale::text("capture.groq_key").to_string(),
+        VoiceError::MicNone => locale::text("mic.none").to_string(),
+        VoiceError::MicList(err) => locale::format("mic.list", &[("err", err)]),
+        VoiceError::MicMissing(name) => locale::format("mic.missing", &[("name", name)]),
+        VoiceError::MicOpen(err) => locale::format("mic.open", &[("err", err)]),
+        VoiceError::MicFormat => locale::text("mic.format").to_string(),
+        VoiceError::MicStartDetail(err) => locale::format("mic.start_detail", &[("err", err)]),
+        VoiceError::MicRate => locale::text("mic.rate").to_string(),
+        VoiceError::MicEncode => locale::text("mic.encode").to_string(),
+        VoiceError::GroqClient => locale::text("mic.groq_client").to_string(),
+        VoiceError::GroqReach => locale::text("mic.groq_reach").to_string(),
+        VoiceError::GroqFailed(status) => locale::format("mic.groq_failed", &[("status", status)]),
+        VoiceError::GroqUnreadable => locale::text("mic.groq_unreadable").to_string(),
+        VoiceError::GroqUnexpected => locale::text("mic.groq_unexpected").to_string(),
+    }
+}
+
+/// Window sentence for one screen capture failure.
 pub(crate) fn notice(err: &CaptureError) -> String {
     match err {
-        CaptureError::MicStart => locale::text("mic.start").to_string(),
-        CaptureError::MicThread => locale::text("mic.thread").to_string(),
-        CaptureError::MicEmpty => locale::text("mic.empty").to_string(),
-        CaptureError::GroqKey => locale::text("capture.groq_key").to_string(),
-        CaptureError::MicNone => locale::text("mic.none").to_string(),
-        CaptureError::MicList(err) => locale::format("mic.list", &[("err", err)]),
-        CaptureError::MicMissing(name) => locale::format("mic.missing", &[("name", name)]),
-        CaptureError::MicOpen(err) => locale::format("mic.open", &[("err", err)]),
-        CaptureError::MicFormat => locale::text("mic.format").to_string(),
-        CaptureError::MicStartDetail(err) => locale::format("mic.start_detail", &[("err", err)]),
-        CaptureError::MicRate => locale::text("mic.rate").to_string(),
-        CaptureError::MicEncode => locale::text("mic.encode").to_string(),
-        CaptureError::GroqClient => locale::text("mic.groq_client").to_string(),
-        CaptureError::GroqReach => locale::text("mic.groq_reach").to_string(),
-        CaptureError::GroqFailed(status) => {
-            locale::format("mic.groq_failed", &[("status", status)])
-        }
-        CaptureError::GroqUnreadable => locale::text("mic.groq_unreadable").to_string(),
-        CaptureError::GroqUnexpected => locale::text("mic.groq_unexpected").to_string(),
         CaptureError::MacosDisplayOnly => locale::text("screen.macos").to_string(),
         CaptureError::WindowOnDisplay => locale::text("screen.window_display").to_string(),
         CaptureError::NoVideo => locale::text("screen.no_video").to_string(),

@@ -1,45 +1,11 @@
-//! Failures from microphone capture and screen recording.
+//! Failures from screen recording.
 //!
-//! A variant names the failure. It does not carry a window sentence or an API key.
+//! A variant names the failure. It does not carry a window sentence.
 //! The window maps the variant to text.
 
-/// One capture failure.
+/// One screen capture failure.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CaptureError {
-    /// The microphone thread did not start.
-    MicStart,
-    /// The microphone thread panicked.
-    MicThread,
-    /// The recording has no samples.
-    MicEmpty,
-    /// Groq has no API key.
-    GroqKey,
-    /// The host has no default input.
-    MicNone,
-    /// Listing input devices failed. The string is the host error.
-    MicList(String),
-    /// The named input device is missing.
-    MicMissing(String),
-    /// Opening the input stream failed. The string is the host error.
-    MicOpen(String),
-    /// The input sample format is not supported.
-    MicFormat,
-    /// Starting the input stream failed. The string is the host error.
-    MicStartDetail(String),
-    /// The sample rate is zero.
-    MicRate,
-    /// WAV encoding failed.
-    MicEncode,
-    /// The Groq client could not be built.
-    GroqClient,
-    /// The Groq request did not complete.
-    GroqReach,
-    /// Groq rejected the upload. The string is the HTTP status.
-    GroqFailed(String),
-    /// The Groq body was not text.
-    GroqUnreadable,
-    /// The Groq body had no transcript.
-    GroqUnexpected,
     /// macOS records the full display only.
     MacosDisplayOnly,
     /// A window region needs a display session that can record it.

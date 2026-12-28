@@ -28,6 +28,7 @@ runebook-hidock = { path = "../runebook-hidock" }
 runebook-preview = { path = "../runebook-preview" }
 runebook-research = { path = "../runebook-research" }
 serde_json = "1"
+skald = { path = "../../../skald" }
 superglue.workspace = true
 tokio = { version = "1", features = ["net", "rt-multi-thread", "sync", "time"] }
 

@@ -42,7 +42,7 @@ Release `1.0.0`. Every crate uses `[workspace.package].version` in [Cargo.toml](
 
 - Rust 1.100.1. `rust-toolchain.toml` pins the channel.
 - [just](https://github.com/casey/just), or use the `cargo` commands below.
-- Sibling checkouts of [charlotte](https://github.com/pinhole-io/charlotte), [jig](https://github.com/pinhole-io/jig), [notepad](https://github.com/pinhole-io/notepad), and [highdock-rs](https://github.com/pinhole-io/highdock-rs). The path dependencies resolve next to this repository. Cargo fetches [superglue](https://github.com/pinhole-io/superglue) from git.
+- Sibling checkouts of [charlotte](https://github.com/pinhole-io/charlotte), [jig](https://github.com/pinhole-io/jig), [notepad](https://github.com/pinhole-io/notepad), [highdock-rs](https://github.com/pinhole-io/highdock-rs), and [skald](https://github.com/pinhole-io/skald). The path dependencies resolve next to this repository. Cargo fetches [superglue](https://github.com/pinhole-io/superglue) from git.
 - `ffmpeg` for playback and screen recording.
 - `GROQ_API_KEY` for voice transcription.
 - An OpenAI-compatible key for the Archivist and for Research.
@@ -60,6 +60,7 @@ git clone https://github.com/pinhole-io/charlotte.git
 git clone https://github.com/pinhole-io/jig.git
 git clone https://github.com/pinhole-io/notepad.git
 git clone https://github.com/pinhole-io/highdock-rs.git
+git clone https://github.com/pinhole-io/skald.git
 ```
 
 You need this layout:
@@ -71,6 +72,7 @@ You need this layout:
   jig/
   notepad/
   highdock-rs/
+  skald/
 ```
 
 Research uses Charlotte's Playwright driver. Install Chromium for that driver:
@@ -107,7 +109,8 @@ No argument opens the last vault. Two paths exit with status 2. A second launch 
 | --- | --- |
 | `runebook` | Reads and writes the vault |
 | `runebook-preview` | Prepares preview text |
-| `runebook-capture` | Records voice and the screen |
+| `runebook-capture` | Records the screen |
+| `runebook-hidock` | Imports HiDock recordings |
 | `runebook-agent` | Runs the Archivist tools |
 | `runebook-research` | Runs a research note |
 | `runebook-app` | Desktop window and the `runebook` binary |
@@ -222,7 +225,7 @@ The file tree, the note, and the Archivist column sit side by side. The two side
 
 | What you see | What to do |
 | --- | --- |
-| `can't find crate charlotte`, `jig`, `notepad`, or `highdock-rs` | Clone the sibling repositories in [Install from source](#install-from-source). Keep the directory name `runebook.sh`. |
+| `can't find crate charlotte`, `jig`, `notepad`, `highdock-rs`, or `skald` | Clone the sibling repositories in [Install from source](#install-from-source). Keep the directory name `runebook.sh`. |
 | `can't find crate superglue` or git fetch fails | Allow Cargo to reach `https://github.com/pinhole-io/superglue`, then run `cargo fetch`. |
 | The window does not open on Linux | Install the packages in [Linux packages](#linux-packages). Use a Wayland or X11 session. |
 | Playback or screen recording fails | Install `ffmpeg`. |
