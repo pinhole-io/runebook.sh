@@ -240,6 +240,7 @@ The file tree, the note, and the Archivist column sit side by side. The two side
 just test
 cargo fmt
 cargo clippy --workspace --all-targets -- -D warnings
+bash scripts/check-max-lines.sh
 ```
 
 `just test` runs `cargo test`. `just app` runs `cargo run -p runebook-app`.
