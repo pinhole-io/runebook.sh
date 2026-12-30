@@ -6,7 +6,10 @@
 
 use std::sync::{Arc, Mutex, OnceLock};
 
-use charlotte::{ResearchGraphWatch, ResearchNode, ask_clarifying_questions, run_research_graph};
+use charlotte::{
+    ResearchGraphWatch, ResearchNode, TopicResearchConfig, ask_clarifying_questions,
+    run_topic_research_with,
+};
 use runebook::{NoteId, NoteKind, Vault, encode_note};
 use superglue::cancel::CancellationToken;
 use superglue::chat::ChatOptions;
@@ -124,15 +127,18 @@ impl Investigation {
         chat_options(api_key, base_url, model, tool_rounds, Some(self.token()))
     }
 
-    /// Run the graph. Updates [`phase_label`] and [`plan_text`] while it runs.
+    /// Run the topic orchestrator. Updates [`phase_label`] and [`plan_text`] while it runs.
     pub async fn run(&self, options: ChatOptions, tool_rounds: u32) -> InvestigateEnd {
         let cancel = self.cancel.clone();
-        let end = run_research_graph(
+        let end = run_topic_research_with(
             &self.query,
             &self.answers,
             cancel.clone(),
             options,
-            tool_rounds,
+            TopicResearchConfig {
+                tool_rounds,
+                ..TopicResearchConfig::default()
+            },
             ResearchGraphWatch {
                 on_node: {
                     let phase = Arc::clone(&self.phase);
@@ -150,12 +156,16 @@ impl Investigation {
             },
         )
         .await;
-        match end {
-            Ok(_) if cancel.is_cancelled() => InvestigateEnd::Stopped,
-            Ok(text) => InvestigateEnd::Findings(text),
-            Err(_) if cancel.is_cancelled() => InvestigateEnd::Stopped,
-            Err(err) => InvestigateEnd::Failed(err.to_string()),
-        }
+        investigate_end(end.map_err(|err| err.to_string()), cancel.is_cancelled())
+    }
+}
+
+fn investigate_end(result: Result<String, String>, cancelled: bool) -> InvestigateEnd {
+    match result {
+        Ok(_) if cancelled => InvestigateEnd::Stopped,
+        Ok(text) => InvestigateEnd::Findings(text),
+        Err(_) if cancelled => InvestigateEnd::Stopped,
+        Err(err) => InvestigateEnd::Failed(err),
     }
 }
 
@@ -282,5 +292,25 @@ mod tests {
     #[test]
     fn a_bad_question_payload_is_empty() {
         assert!(questions_from_reply("nope").is_empty());
+    }
+
+    #[test]
+    fn investigation_maps_graph_success_cancel_and_failure() {
+        assert_eq!(
+            investigate_end(Ok("cited report".to_string()), false),
+            InvestigateEnd::Findings("cited report".to_string())
+        );
+        assert_eq!(
+            investigate_end(Ok("cited report".to_string()), true),
+            InvestigateEnd::Stopped
+        );
+        assert_eq!(
+            investigate_end(Err("cancelled".to_string()), true),
+            InvestigateEnd::Stopped
+        );
+        assert_eq!(
+            investigate_end(Err("graph failed".to_string()), false),
+            InvestigateEnd::Failed("graph failed".to_string())
+        );
     }
 }
