@@ -6,6 +6,8 @@
 
 **Markdown notes in a folder.** The window uses [GPUI Kit](https://gpui-kit.com). Notes stay on disk. Voice, screen recordings, research, and an Archivist sit beside the file tree.
 
+Writing: [Keep the notes vault as a folder of markdown files](https://blog.nyoung.dev/posts/a-notes-vault-is-just-a-folder/)
+
 The site is [runebook.sh](https://runebook.sh). A published binary installs with:
 
 ```bash
